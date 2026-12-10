@@ -1,0 +1,7 @@
+{
+  "run": "field-a",
+  "scope": "first-check",
+  "purpose": "canary",
+  "ticket": "weekday-start",
+  "supervisor": "shift-lead"
+}

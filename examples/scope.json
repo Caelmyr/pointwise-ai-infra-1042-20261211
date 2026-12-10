@@ -1,0 +1,8 @@
+{
+  "run": "field-a",
+  "scope": "first-check",
+  "depots": ["wh-a"],
+  "purpose": "canary",
+  "deadline": 3,
+  "floor": [1, 2]
+}

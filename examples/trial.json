@@ -1,0 +1,7 @@
+{
+  "run": "field-a",
+  "build": "vehicle-2",
+  "workers": ["van-1", "van-2"],
+  "depots": ["wh-a"],
+  "cutoff": 120
+}

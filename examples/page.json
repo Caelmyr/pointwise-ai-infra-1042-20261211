@@ -1,0 +1,9 @@
+{
+  "run": "field-a",
+  "worker": "van-1",
+  "page": 0,
+  "rows": [
+    {"trace": "trace-a", "depot": "wh-a", "fault": 10, "stop": 13, "outcome": "restored"},
+    {"trace": "trace-b", "depot": "wh-a", "fault": 11, "stop": 16, "outcome": "censored"}
+  ]
+}

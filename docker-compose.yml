@@ -1,0 +1,9 @@
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:21510:8080"
+    volumes:
+      - trial-state:/ledger
+volumes:
+  trial-state:
