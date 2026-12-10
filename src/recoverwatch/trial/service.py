@@ -26,7 +26,8 @@ def register(runs, request):
         return descriptor | {'replayed': True}
     runs[trial.name] = {'trial': descriptor, 'scopes': {},
                        'workers': {name: {'pages': {}, 'receipt': None} for name in trial.workers},
-                       'freeze': None, 'previews': {}, 'published': {}, 'permits': {}}
+                       'freeze': None, 'previews': {}, 'published': {}, 'permits': {},
+                       'report_previews': {}, 'report_published': {}, 'report_permits': {}}
     return descriptor | {'replayed': False}
 
 

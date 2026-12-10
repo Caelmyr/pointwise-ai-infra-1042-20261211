@@ -30,3 +30,20 @@ docker compose up -d --build
 curl http://127.0.0.1:21510/healthz
 docker compose down
 ```
+
+## Version 2 recovery contract
+
+The `report-*` operations add a product-limit recovery report alongside the
+original bulletin flow; all v1 operations, stored books and credentials remain
+readable. Relative time is each trace's `stop - fault`; simultaneous
+recoveries and censorings share the same at-risk denominator, censor-only
+minutes never lower survival, and exact fractions plus the full risk table are
+retained. `report-publish` runs a single-trace set-difference guard across the
+current plan and the durable publication history for the freeze, and commits
+publication and protection state together. Withheld reports stay as staff
+previews and never appear on recipient or clearance surfaces.
+
+```bash
+PYTHONPATH=src python3 -m unittest discover -s tests -v
+PYTHONPATH=src python3 scripts/acceptance_v2.py
+```

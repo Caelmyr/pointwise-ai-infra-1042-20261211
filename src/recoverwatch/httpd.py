@@ -7,7 +7,8 @@ from .common import Conflict, Invalid, Missing, wire
 
 MAX_BODY = 2_000_000
 PUBLIC_ACTIONS = {'release-view', 'release-window', 'releases', 'release-verify',
-                  'release-bundle', 'bundle-verify'}
+                  'release-bundle', 'bundle-verify',
+                  'report-view', 'report-releases', 'report-verify'}
 
 
 def make_server(desk, host, port, audience='staff'):

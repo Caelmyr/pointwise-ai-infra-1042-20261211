@@ -1,9 +1,12 @@
 from ..bulletins import service as bulletin
 from ..clearance import service as clearance
-from ..common import Missing, code, expect_dict, natural
+from ..common import Invalid, Missing, code, expect_dict, natural
 from ..latency import service as latency
+from ..reports import service as reports
 from ..scopes import service as scopes
+from ..survival import service as survival
 from ..traces import service as traces
+from ..traces.contracts import MAX_MINUTE
 from ..trial import service as trial
 from ..vault import Vault
 from .contracts import Tool
@@ -132,6 +135,86 @@ def list_permits(registry, body):
     return clearance.window(run_for(registry, body), clearance.selection(body))
 
 
+# --- Version 2 product-limit report contract -------------------------------
+
+def report_preview(registry, body):
+    return reports.save_preview(run_for(registry, body), body.get('scope'))
+
+
+def report_assess(registry, body):
+    run = run_for(registry, body)
+    preview = reports.current_preview(run, body.get('scope'))
+    curve = survival.restore(preview['curve'])
+    report = {'scope': body.get('scope'), 'curve': preview['curve'],
+              'size': curve.size,
+              'deadline': preview['deadline'],
+              'deadline_recovery': preview['deadline_recovery'],
+              'floor': preview['floor'], 'minimum': preview['minimum']}
+    if 'at' in body:
+        minute = natural(body['at'], 'relative minute', 0, MAX_MINUTE)
+        report['at'] = {'minute': minute,
+                        'recovery': scopes.pair(survival.recovery_at(curve, minute)),
+                        'survival': scopes.pair(survival.survival_at(curve, minute))}
+    return report
+
+
+def report_publish(registry, body):
+    permits = body.get('permits')
+    return reports.release_plan(run_for(registry, body), body.get('scopes'), permits)
+
+
+def report_view(registry, body):
+    return reports.view(run_for(registry, body), body.get('scope'))
+
+
+def report_releases(registry, body):
+    run = run_for(registry, body)
+    limit = natural(body.get('limit', 25), 'page limit', 1, 100)
+    start = None if 'after_scope' not in body else code(body['after_scope'], 'scope cursor')
+    return reports.summary(run, start, limit)
+
+
+def report_review(registry, body):
+    return reports.review(run_for(registry, body))
+
+
+def report_verify(registry, body):
+    return reports.verify_publication(run_for(registry, body), body.get('scope'), body.get('bulletin'))
+
+
+def report_gate(registry, body):
+    run = run_for(registry, body)
+    return reports.check(run, reports.read_intents([body])[0])
+
+
+def report_issue(registry, body):
+    run = run_for(registry, body)
+    return reports.issue_permit(run, reports.read_intents([body])[0])
+
+
+def report_permit_view(registry, body):
+    return reports.view_permit(run_for(registry, body), body.get('ticket'))
+
+
+def report_permit_close(registry, body):
+    return reports.complete(run_for(registry, body), body)
+
+
+def report_permits(registry, body):
+    status = body.get('status', 'any')
+    if status not in ('ready', 'closed', 'any'):
+        raise Invalid('unknown clearance status')
+    purpose = body.get('purpose')
+    last = body.get('last_ticket')
+    limit = natural(body.get('limit', 25), 'page limit', 1, 100)
+    return reports.permits_window(run_for(registry, body), status, purpose,
+                                  None if last is None else code(last, 'ticket cursor'), limit)
+
+
+def report_permit_verify(registry, body):
+    return reports.verify_ticket(run_for(registry, body), body.get('ticket'))
+
+
 TOOLS = (
     Tool('trials', 'GET', 'Browse the trial register', trial_list),
     Tool('enroll', 'POST', 'Open an inference trial', trial.register),
@@ -168,6 +251,21 @@ TOOLS = (
     Tool('scope-queue', 'GET', 'Read readiness and completion by scope', lambda book, body: clearance.compare_scope_queue(run_for(book, body), body.get('scope'))),
     Tool('permit-verify', 'GET', 'Verify clearance evidence lineage', lambda book, body: clearance.verify_ticket(run_for(book, body), body.get('ticket'))),
     Tool('worklist', 'GET', 'Inspect supervisor workload', lambda book, body: clearance.supervisor_worklist(run_for(book, body), body.get('supervisor'))),
+
+    # Version 2 product-limit report contract.
+    Tool('report-preview', 'POST', 'Compute and retain a v2 product-limit report preview', report_preview),
+    Tool('report-view', 'GET', 'Read a published v2 external report', report_view),
+    Tool('report-releases', 'GET', 'List published v2 reports without membership', report_releases),
+    Tool('report-review', 'GET', 'Review staff v2 preview and publication state', report_review),
+    Tool('report-verify', 'GET', 'Verify v2 report fingerprint and risk table', report_verify),
+    Tool('report-publish', 'POST', 'Publish v2 reports under membership-difference protection', report_publish),
+    Tool('report-gate-check', 'GET', 'Preview a v2 permit decision', report_gate),
+    Tool('report-permit', 'POST', 'Issue a v2 readiness permit', report_issue),
+    Tool('report-permit-view', 'GET', 'Read a v2 readiness permit', report_permit_view),
+    Tool('report-permit-close', 'POST', 'Record a completed or withdrawn v2 permit', report_permit_close),
+    Tool('report-permits', 'GET', 'Browse v2 permits', report_permits),
+    Tool('report-permit-verify', 'GET', 'Verify v2 permit evidence lineage', report_permit_verify),
+    Tool('report-assess', 'GET', 'Inspect a retained v2 report risk table', report_assess),
 )
 
 
